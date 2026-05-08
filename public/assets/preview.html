@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logos ShopNova</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: system-ui, -apple-system, sans-serif; 
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      padding: 40px;
+      color: white;
+    }
+    h1 { text-align: center; margin-bottom: 40px; font-size: 2.5rem; }
+    .section { margin-bottom: 50px; }
+    .section h2 { 
+      color: #6366F1; 
+      margin-bottom: 20px; 
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    .logo-container {
+      background: white;
+      border-radius: 20px;
+      padding: 40px;
+      display: inline-block;
+      margin: 10px;
+    }
+    .dark-bg { background: #1F2937; }
+    .favicon-container {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .favicon-box {
+      width: 80px;
+      height: 80px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .instructions {
+      background: rgba(99, 102, 241, 0.2);
+      border: 1px solid #6366F1;
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 600px;
+      margin: 40px auto;
+    }
+    .instructions h3 { color: #6366F1; margin-bottom: 10px; }
+    .instructions ol { margin-left: 20px; line-height: 1.8; }
+    a { color: #F97316; }
+  </style>
+</head>
+<body>
+  <h1>🎨 ShopNova Logo Design</h1>
+  
+  <div class="section">
+    <h2>Logo Principal (Colores)</h2>
+    <div class="logo-container">
+      <img src="logo.svg" alt="ShopNova Logo">
+    </div>
+    <div class="logo-container dark-bg">
+      <img src="logo.svg" alt="ShopNova Logo Dark">
+    </div>
+  </div>
+  
+  <div class="section">
+    <h2>Icono / Favicon (Miniatura)</h2>
+    <div class="favicon-container">
+      <div class="favicon-box">
+        <img src="logo-icon.svg" width="64" height="64" alt="Favicon">
+      </div>
+      <div class="favicon-box" style="background: linear-gradient(135deg, #6366F1, #8B5CF6);">
+        <img src="logo-icon.svg" width="48" height="48" alt="Favicon Small">
+      </div>
+    </div>
+  </div>
+  
+  <div class="instructions">
+    <h3>📥 Cómo convertir a PNG</h3>
+    <ol>
+      <li>Abre <strong>logo.svg</strong> en tu navegador (Chrome/Edge)</li>
+      <li>Haz clic derecho → "Guardar imagen como..." → selecciona PNG</li>
+      <li>Para la miniatura, lo mismo con <strong>logo-icon.svg</strong></li>
+      <li>O usa <a href="https://svgtopng.com" target="_blank">svgtopng.com</a> para convertir en línea</li>
+    </ol>
+  </div>
+</body>
+</html>

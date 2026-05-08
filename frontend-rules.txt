@@ -1,0 +1,728 @@
+# REGLAS FRONTEND - Angular 21.2.9
+
+## STACK TECNOLOGICO
+
+- Framework: Angular 21.2.9
+- Gestion de estado: NgRx (Store, Effects, Selectors)
+- Estilos: Tailwind CSS
+- Formularios: Reactivos con validacion
+- HTTP: HttpClient con interceptores
+- Rutas: Angular Router con Guards
+- Testing: Jest + Angular Testing Library
+
+## CONVENCIONES DE CODIGO
+
+### Archivos
+
+| Tipo | Naming | Ejemplo |
+|------|--------|---------|
+| Componentes | kebab-case | product-list.component.ts |
+| Servicios | kebab-case + .service | product.service.ts |
+| Store Actions | feature.actions.ts | product.actions.ts |
+| Store Reducer | feature.reducer.ts | product.reducer.ts |
+| Store Selectors | feature.selectors.ts | product.selectors.ts |
+| Store Effects | feature.effects.ts | product.effects.ts |
+| Pipes | kebab-case.pipe.ts | base64.pipe.ts |
+| Guards | feature.guard.ts | auth.guard.ts |
+| Interceptors | feature.interceptor.ts | auth.interceptor.ts |
+| Models | nombre.model.ts | product.model.ts |
+| Interfaces | nombre.interface.ts | api-response.interface.ts |
+
+### Naming
+
+- Componentes: kebab-case (product-list)
+- Servicios: kebab-case con sufijo .service (auth.service.ts)
+- Variables: camelCase (productList, isActive)
+- Constantes: UPPER_SNAKE_CASE (API_BASE_URL, DEFAULT_TIMEOUT)
+- Interfaces: PascalCase (Product, UserResponse)
+- Clases: PascalCase (ProductService, CartComponent)
+- Rutas: kebab-case (/products/:id, /admin/products)
+
+### Typescript
+
+- Strict mode habilitado en tsconfig.json
+- Tipado explícito obligatorio (NO any)
+- Interfaces para todos los datos de API
+- Enums para valores fijos
+- Generics para componentes reutilizables
+
+### NgRx
+
+- Actions: tipo preciso con payloads tipados
+- Selectors: memoizados, pequeños y compuestos
+- Effects: manejo de errores centralizado
+- State: inmutabilidad obligatoria (usar spread operator)
+- Crear archivo state.ts con interfaces del feature
+
+### Formularios Reactivos
+
+- FormControl con validacionesinline
+- FormGroup para formularios complejos
+- Validators: required, email, minLength, maxLength, pattern
+- Mostrar errores en tiempo real
+- Submit solo si form.valid
+
+### CSS con Tailwind
+
+- Solo clases utilitarias de Tailwind
+- NO estilos inline
+- NO archivos CSS sueltos (solo si es necesario para override)
+- Componentes con @apply para reutilizacion
+- Responsive: sm:, md:, lg:, xl:, 2xl:
+
+## PATRONES
+
+### Feature Modules
+
+Estructura obligatoria por feature:
+
+```
+src/app/features/[FEATURE]/
+├── components/
+│   ├── [feature]-list/
+│   │   ├── [feature]-list.component.ts
+│   │   ├── [feature]-list.component.html
+│   │   └── [feature]-list.component.spec.ts
+│   ├── [feature]-detail/
+│   │   └── ...
+│   └── [feature]-form/
+│       └── ...
+├── services/
+│   └── [feature].service.ts
+├── store/
+│   ├── [feature].actions.ts
+│   ├── [feature].reducer.ts
+│   ├── [feature].selectors.ts
+│   └── [feature].effects.ts
+├── models/
+│   └── [feature].model.ts
+├── guards/
+│   └── [feature].guard.ts
+└── index.ts (exports)
+```
+
+### Core Module
+
+```
+src/app/core/
+├── guards/
+│   ├── auth.guard.ts
+│   └── admin.guard.ts
+├── interceptors/
+│   ├── auth.interceptor.ts
+│   └── error.interceptor.ts
+├── services/
+│   ├── api.service.ts
+│   ├── base64.service.ts
+│   ├── jwt.service.ts
+│   └── storage.service.ts
+├── models/
+│   ├── user.model.ts
+│   ├── api-response.interface.ts
+│   └── paginated-response.interface.ts
+└── constants/
+    └── api.constants.ts
+```
+
+### Shared Module
+
+```
+src/app/shared/
+├── components/
+│   ├── button/
+│   ├── input/
+│   ├── card/
+│   ├── modal/
+│   ├── loader/
+│   ├── toast/
+│   └── pagination/
+├── pipes/
+│   ├── base64.pipe.ts
+│   └── truncate.pipe.ts
+└── directives/
+    └── loading.directive.ts
+```
+
+### NgRx State Interface
+
+```typescript
+// store/state.ts
+export interface ProductState {
+  products: Product[];
+  selectedProduct: Product | null;
+  loading: boolean;
+  error: string | null;
+  pagination: Pagination;
+}
+
+export interface AppState {
+  products: ProductState;
+  cart: CartState;
+  auth: AuthState;
+}
+```
+
+### NgRx Actions
+
+```typescript
+// store/products/product.actions.ts
+export const loadProducts = createAction(
+  '[Products] Load Products',
+  props<{ page: number; search?: string }>()
+);
+
+export const loadProductsSuccess = createAction(
+  '[Products] Load Products Success',
+  props<{ products: Product[]; pagination: Pagination }>()
+);
+
+export const loadProductsFailure = createAction(
+  '[Products] Load Products Failure',
+  props<{ error: string }>()
+);
+```
+
+### NgRx Effects
+
+```typescript
+// store/products/product.effects.ts
+@Injectable()
+export class ProductEffects {
+  loadProducts$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(ProductActions.loadProducts),
+      mergeMap(action =>
+        this.productService.getProducts(action.page, action.search).pipe(
+          map(products => ProductActions.loadProductsSuccess({ products })),
+          catchError(error => of(ProductActions.loadProductsFailure({ error: error.message })))
+        )
+      )
+    )
+  );
+
+  constructor(
+    private actions$: Actions,
+    private productService: ProductService
+  ) {}
+}
+```
+
+### Base64 Service
+
+```typescript
+// core/services/base64.service.ts
+@Injectable({ providedIn: 'root' })
+export class Base64Service {
+  encode(uuid: string): string {
+    return btoa(uuid);
+  }
+
+  decode(encodedId: string): string {
+    return atob(encodedId);
+  }
+
+  encodeMultiple(ids: string[]): string[] {
+    return ids.map(id => this.encode(id));
+  }
+}
+```
+
+### Base64 Pipe
+
+```typescript
+// shared/pipes/base64.pipe.ts
+@Pipe({
+  name: 'base64Decode',
+  standalone: true
+})
+export class Base64DecodePipe implements PipeTransform {
+  transform(value: string): string {
+    if (!value) return '';
+    try {
+      return atob(value);
+    } catch {
+      return value;
+    }
+  }
+}
+```
+
+### Auth Interceptor
+
+```typescript
+// core/interceptors/auth.interceptor.ts
+@Injectable()
+export class AuthInterceptor implements HttpInterceptor {
+  intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+    const token = this.jwtService.getToken();
+
+    if (token) {
+      req = req.clone({
+        setHeaders: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+    }
+
+    return next.handle(req).pipe(
+      catchError(error => {
+        if (error.status === 401) {
+          this.authService.logout();
+          this.router.navigate(['/auth/login']);
+        }
+        return throwError(() => error);
+      })
+    );
+  }
+
+  constructor(
+    private jwtService: JwtService,
+    private authService: AuthService,
+    private router: Router
+  ) {}
+}
+```
+
+### Auth Guard
+
+```typescript
+// core/guards/auth.guard.ts
+@Injectable({ providedIn: 'root' })
+export class AuthGuard implements CanActivate {
+  constructor(
+    private store: Store,
+    private router: Router
+  ) {}
+
+  canActivate(): Observable<boolean> {
+    return this.store.select(selectIsAuthenticated).pipe(
+      map(isAuth => {
+        if (!isAuth) {
+          this.router.navigate(['/auth/login']);
+          return false;
+        }
+        return true;
+      })
+    );
+  }
+}
+```
+
+### Admin Guard
+
+```typescript
+// core/guards/admin.guard.ts
+@Injectable({ providedIn: 'root' })
+export class AdminGuard implements CanActivate {
+  constructor(
+    private store: Store,
+    private router: Router
+  ) {}
+
+  canActivate(): Observable<boolean> {
+    return this.store.select(selectUserRole).pipe(
+      map(role => {
+        if (role !== 'admin') {
+          this.router.navigate(['/']);
+          return false;
+        }
+        return true;
+      })
+    );
+  }
+}
+```
+
+### API Service
+
+```typescript
+// core/services/api.service.ts
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private baseUrl = environment.apiUrl;
+
+  constructor(private http: HttpClient) {}
+
+  get<T>(endpoint: string, params?: any): Observable<T> {
+    return this.http.get<T>(`${this.baseUrl}${endpoint}`, { params });
+  }
+
+  post<T>(endpoint: string, body: any): Observable<T> {
+    return this.http.post<T>(`${this.baseUrl}${endpoint}`, body);
+  }
+
+  put<T>(endpoint: string, body: any): Observable<T> {
+    return this.http.put<T>(`${this.baseUrl}${endpoint}`, body);
+  }
+
+  delete<T>(endpoint: string): Observable<T> {
+    return this.http.delete<T>(`${this.baseUrl}${endpoint}`);
+  }
+}
+```
+
+### Service con NgRx
+
+```typescript
+// features/products/services/product.service.ts
+@Injectable({ providedIn: 'root' })
+export class ProductService {
+  private apiService = inject(ApiService);
+
+  getProducts(page: number = 1, search?: string): Observable<ProductResponse> {
+    const params = { page: page.toString(), ...(search && { search }) };
+    return this.apiService.get<ProductResponse>('/v1/products', params);
+  }
+
+  getProduct(id: string): Observable<Product> {
+    return this.apiService.get<Product>(`/v1/products/${id}`);
+  }
+
+  createProduct(product: CreateProductDto): Observable<Product> {
+    return this.apiService.post<Product>('/v1/admin/products', product);
+  }
+
+  updateProduct(id: string, product: UpdateProductDto): Observable<Product> {
+    return this.apiService.put<Product>(`/v1/admin/products/${id}`, product);
+  }
+
+  deleteProduct(id: string): Observable<void> {
+    return this.apiService.delete<void>(`/v1/admin/products/${id}`);
+  }
+}
+```
+
+## PROHIBICIONES
+
+- NO modificar estado directamente (solo via actions NgRx)
+- NO HTTP calls en componentes (solo via services)
+- NO usar .subscribe() sin manejo de errores (usar async pipe o takeUntilDestroyed)
+- NO pasar datos sensibles en URL params
+- NO estilos inline (solo Tailwind o CSS modular en styles.scss)
+- NO any como tipo (tipado estricto obligatorio)
+- NO logica de negocio en componentes (usar servicios)
+- NO guardar token en localStorage sin encryptar
+- NO usar var, solo const/let
+- NO crear archivos fuera de la estructura establecida
+
+## ESTRUCTURA DEL PROYECTO
+
+```
+frontend/
+├── src/
+│   ├── app/
+│   │   ├── core/
+│   │   │   ├── guards/
+│   │   │   │   ├── auth.guard.ts
+│   │   │   │   └── admin.guard.ts
+│   │   │   ├── interceptors/
+│   │   │   │   ├── auth.interceptor.ts
+│   │   │   │   └── error.interceptor.ts
+│   │   │   ├── services/
+│   │   │   │   ├── api.service.ts
+│   │   │   │   ├── base64.service.ts
+│   │   │   │   ├── jwt.service.ts
+│   │   │   │   └── storage.service.ts
+│   │   │   ├── models/
+│   │   │   │   ├── user.model.ts
+│   │   │   │   ├── product.model.ts
+│   │   │   │   ├── order.model.ts
+│   │   │   │   └── cart.model.ts
+│   │   │   └── constants/
+│   │   │       └── api.constants.ts
+│   │   ├── features/
+│   │   │   ├── auth/
+│   │   │   │   ├── components/
+│   │   │   │   │   ├── login/
+│   │   │   │   │   └── register/
+│   │   │   │   ├── services/
+│   │   │   │   ├── store/
+│   │   │   │   └── auth.routes.ts
+│   │   │   ├── products/
+│   │   │   │   ├── components/
+│   │   │   │   ├── services/
+│   │   │   │   ├── store/
+│   │   │   │   └── products.routes.ts
+│   │   │   ├── cart/
+│   │   │   │   ├── components/
+│   │   │   │   ├── services/
+│   │   │   │   ├── store/
+│   │   │   │   └── cart.routes.ts
+│   │   │   ├── orders/
+│   │   │   │   ├── components/
+│   │   │   │   ├── services/
+│   │   │   │   ├── store/
+│   │   │   │   └── orders.routes.ts
+│   │   │   └── admin/
+│   │   │       ├── components/
+│   │   │       │   ├── dashboard/
+│   │   │       │   ├── products/
+│   │   │       │   ├── orders/
+│   │   │       │   └── categories/
+│   │   │       ├── services/
+│   │   │       ├── store/
+│   │   │       └── admin.routes.ts
+│   │   ├── shared/
+│   │   │   ├── components/
+│   │   │   │   ├── button/
+│   │   │   │   ├── input/
+│   │   │   │   ├── card/
+│   │   │   │   ├── modal/
+│   │   │   │   ├── loader/
+│   │   │   │   ├── toast/
+│   │   │   │   ├── pagination/
+│   │   │   │   └── navbar/
+│   │   │   ├── pipes/
+│   │   │   │   ├── base64.pipe.ts
+│   │   │   │   └── truncate.pipe.ts
+│   │   │   └── directives/
+│   │   │       └── loading.directive.ts
+│   │   ├── store/
+│   │   │   ├── index.ts
+│   │   │   ├── app.state.ts
+│   │   │   └── app.reducer.ts
+│   │   └── app.component.ts
+│   ├── assets/
+│   │   ├── images/
+│   │   └── icons/
+│   ├── environments/
+│   │   ├── environment.ts
+│   │   └── environment.prod.ts
+│   ├── styles.scss
+│   ├── index.html
+│   └── main.ts
+├── angular.json
+├── package.json
+├── tsconfig.json
+├── tailwind.config.js
+├── postcss.config.js
+└── .eslintrc.json
+```
+
+## FLUJO DE TRABAJO
+
+### Desarrollo
+
+1. Crear rama: feature/nombre o fix/nombre
+2. Crear estructura del feature en features/
+3. Implementar servicios, store, componentes
+4. Tests unitarios (spec.ts)
+5. Commits atomicos
+6. Push y crear PR
+
+### Code Review
+
+- Minimo 1 approve para merge
+- Correcciones antes de merge
+- Tests pasan en CI
+
+### Deployment
+
+- main = produccion
+- develop = staging
+
+## TESTING
+
+### Comandos
+
+```bash
+# Ejecutar todos los tests
+ng test
+
+# Tests sin watch mode
+ng test --watch=false
+
+# Coverage
+ng test --watch=false --code-coverage
+
+# Tests de un feature especifico
+ng test --include='**/products/**/*.spec.ts'
+```
+
+### Reglas
+
+- Todo componente nuevo requiere spec.ts
+- Todo servicio nuevo requiere spec.ts
+- Tests deben ser idempotentes
+- Coverage minimo 70%
+- Usar jasmine marbles para tests de effects
+
+### Ejemplo Test de Componente
+
+```typescript
+// product-list.component.spec.ts
+describe('ProductListComponent', () => {
+  let component: ProductListComponent;
+  let fixture: ComponentFixture<ProductListComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ProductListComponent, MockComponent(ProductCardComponent)],
+      providers: [
+        provideMockStore({
+          initialState: { products: { products: [], loading: false } }
+        })
+      ]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ProductListComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});
+```
+
+### Ejemplo Test de Service
+
+```typescript
+// product.service.spec.ts
+describe('ProductService', () => {
+  let service: ProductService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [ProductService]
+    });
+
+    service = TestBed.inject(ProductService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it('should return products', () => {
+    const mockProducts = [{ id: '1', name: 'Product 1' }];
+
+    service.getProducts().subscribe(products => {
+      expect(products).toEqual(mockProducts);
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/v1/products`);
+    expect(req.request.method).toBe('GET');
+    req.flush(mockProducts);
+  });
+});
+```
+
+## ESTILO DE COMMITS
+
+```
+feat: add product list component
+fix: cart total calculation error
+refactor: extract base64 service
+docs: update API endpoints
+test: add product filter tests
+chore: update dependencies
+style: adjust button spacing
+perf: optimize product loading
+```
+
+## RUTAS
+
+| Path | Componente | Protegida | Rol |
+|------|------------|-----------|-----|
+| / | HomeComponent | No | - |
+| /products | ProductListComponent | No | - |
+| /products/:id | ProductDetailComponent | No | - |
+| /cart | CartComponent | Si | user, admin |
+| /orders | OrderListComponent | Si | user, admin |
+| /orders/:id | OrderDetailComponent | Si | user, admin |
+| /auth/login | LoginComponent | No | - |
+| /auth/register | RegisterComponent | No | - |
+| /admin | AdminDashboardComponent | Si | admin |
+| /admin/products | ProductManagementComponent | Si | admin |
+| /admin/products/create | ProductCreateComponent | Si | admin |
+| /admin/products/:id/edit | ProductEditComponent | Si | admin |
+| /admin/orders | OrderManagementComponent | Si | admin |
+| /admin/categories | CategoryManagementComponent | Si | admin |
+
+## UTILIDADES
+
+### Tailwind
+
+- Layout: container, flex, grid, block
+- Spacing: p-4, m-4, gap-4
+- Sizing: w-full, h-screen, min-h
+- Typography: text-xl, font-bold, leading
+- Colors: text-gray-500, bg-white, border-gray
+- Responsive: sm:, md:, lg:, xl:, 2xl:
+- States: hover:, focus:, active:
+- Pseudo: first:, last:, odd:, even:
+
+### Modelos
+
+```typescript
+// product.model.ts
+export interface Product {
+  id: string; // base64 encoded
+  uuid: string;
+  name: string;
+  description: string;
+  price: number;
+  stock: number;
+  imageUrl: string;
+  categoryId: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// cart.model.ts
+export interface CartItem {
+  id: string;
+  productId: string;
+  product: Product;
+  quantity: number;
+}
+
+export interface Cart {
+  id: string;
+  userId: string;
+  items: CartItem[];
+  total: number;
+}
+```
+
+### Interfaces API
+
+```typescript
+// api-response.interface.ts
+export interface ApiResponse<T> {
+  data: T;
+  message?: string;
+  success: boolean;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: {
+    currentPage: number;
+    lastPage: number;
+    perPage: number;
+    total: number;
+  };
+}
+
+export interface ErrorResponse {
+  message: string;
+  errors?: Record<string, string[]>;
+}
+```
+
+## NOTAS
+
+- IDs de la API siempre llegan en base64
+- Usar Base64Pipe en templates para mostrar
+- Usar Base64Service en logica para convertir
+- Tailwind: solo clases utilitarias, nunca CSS personalizado
+- NgRx: acciones con payload, nunca modificar estado directo
+- JWT: token en memoria, refresh automatico
+- Formularios: siempre usar FormGroup con validaciones
